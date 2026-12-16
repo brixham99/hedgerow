@@ -132,7 +132,8 @@ static void hog_house(float x, float z, float yaw) {
     quad_uv(v3(-0.3f, 0.28f, 0.36f), v3(0.0f, 0.42f, 0.36f), v3(0.0f, 0.42f, -0.36f), v3(-0.3f, 0.28f, -0.36f), 0, 0, 1, 1);
     quad_uv(v3(0.0f, 0.42f, 0.36f), v3(0.3f, 0.28f, 0.36f), v3(0.3f, 0.28f, -0.36f), v3(0.0f, 0.42f, -0.36f), 0, 0, 1, 1);
     br_paint(rgb(150, 116, 80), L_PLANK, M_OPAQUE);
-    tri_n(v3(-0.25f, 0.3f, 0.301f), v3(0.25f, 0.3f, 0.301f), v3(0, 0.41f, 0.301f), v3(0, 0, 1), v3(0, 0, 1), v3(0, 0, 1), 0, 0, 1, 0, .5f, .3f);
+    tri_n(v3(-0.25f, 0.3f, 0.301f), v3(0.25f, 0.3f, 0.301f), v3(0, 0.415f, 0.301f), v3(0, 0, 1), v3(0, 0, 1), v3(0, 0, 1), 0, 0, 1, 0, .5f, .3f);
+    tri_n(v3(0.25f, 0.3f, -0.301f), v3(-0.25f, 0.3f, -0.301f), v3(0, 0.415f, -0.301f), v3(0, 0, -1), v3(0, 0, -1), v3(0, 0, -1), 0, 0, 1, 0, .5f, .3f);   /* back gable */
     br_paint(rgb(8, 6, 5), L_SOIL, M_OPAQUE); disc(v3(0, 0.1f, 0.305f), v3(0, 0, 1), 0.075f, 12);
     /* little name plate */
     br_paint(rgb(220, 210, 180), L_PLANK, M_OPAQUE); box(v3(-0.07f, 0.2f, 0.3f), v3(0.07f, 0.25f, 0.31f));
@@ -208,7 +209,14 @@ static void shed(float x0, float z0, float x1, float z1) {
     box(v3(x0 - 0.07f, 1.0f, zc - 0.02f), v3(x0 - 0.05f, 1.55f, zc + 0.02f)); box(v3(x0 - 0.07f, 1.26f, zc - 0.5f), v3(x0 - 0.05f, 1.3f, zc + 0.5f));
     /* door on the north face */
     br_paint(rgb(90, 120, 100), L_PLANK, M_OPAQUE); box(v3(x0 + 0.5f, 0.05f, z0 - 0.03f), v3(x0 + 1.3f, 1.85f, z0));
-    br_paint(rgb(40, 40, 40), L_PLANK, M_GLOSS); box(v3(x0 + 1.15f, 0.95f, z0 - 0.06f), v3(x0 + 1.2f, 1.0f, z0 - 0.03f));
+    br_paint(rgb(40, 40, 40), L_PLANK, M_GLOSS); box(v3(x0 + 1.15f, 0.95f, z0 - 0.06f), v3(x0 + 1.2f, 1.0f, z0 - 0.04f));
+    /* door frame: jambs, lintel, threshold - the door was a bare slab flush with the cladding */
+    br_paint(rgb(226, 222, 210), L_PLANK, M_OPAQUE); BR.uvs = 0.4f;
+    box(v3(x0 + 0.42f, 0.0f, z0 - 0.05f), v3(x0 + 0.50f, 1.93f, z0));
+    box(v3(x0 + 1.30f, 0.0f, z0 - 0.05f), v3(x0 + 1.38f, 1.93f, z0));
+    box(v3(x0 + 0.42f, 1.85f, z0 - 0.05f), v3(x0 + 1.38f, 1.93f, z0));
+    br_paint(rgb(150, 146, 138), L_STONE, M_OPAQUE);
+    box(v3(x0 + 0.40f, -0.02f, z0 - 0.20f), v3(x0 + 1.40f, 0.05f, z0));
     coll_box(x0, z0, x1, z1, h, 1);
     shed_light = add_light(v3(x0 - 0.5f, 1.25f, zc), v3(1.0f, 0.66f, 0.36f), 1.3f, 5.5f, 1);
 }

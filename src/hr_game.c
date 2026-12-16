@@ -83,6 +83,14 @@ static int cam_blocked(vec3 p) {
         if (b->top > 0) { if (p.y < b->top + 0.15f) return 1; }
         else if (p.y > 0.26f && p.y < -b->top + 0.15f) return 1;
     }
+    /* round props (hog house, water butt, pots, tree trunks...): the camera used to pass straight into them.
+       Pond circles (r >= 0.9) are skipped: the camera may look across the water. */
+    for (int i = 0; i < nci; i++) {
+        if (CI[i].r >= 0.9f) continue;
+        float top = CI[i].r >= 0.17f ? 3.0f : 0.8f;          /* trees/hog house/butt vs pots, cans, posts */
+        float dx = p.x - CI[i].x, dz = p.z - CI[i].z, rr = CI[i].r + 0.06f;
+        if (p.y < top && dx * dx + dz * dz < rr * rr) return 1;
+    }
     return 0;
 }
 
@@ -263,6 +271,7 @@ static void game_update(const mgs_input *in, float dt) {
         G.demo_stuck += dt;
         if (G.demo_stuck > 2.5f) { if (G.demo_lastd - td < 0.3f) { G.demo_rand = 1.2f; G.demo_dir = v3n(frr(-1, 1), 0, frr(-1, 1)); } G.demo_lastd = td; G.demo_stuck = 0; }
         vec3 wdir = td > 1e-3f ? v3(tx / td, 0, tz / td) : v3(0, 0, 0);
+        if (G.gap >= 0) G.demo_rand = 0;   /* QA: in a highway the random unstick nudge made the demo reverse out of the narrow fence hole and dither for ~8 s */
         if (G.demo_rand > 0) { G.demo_rand -= dt; wdir = G.demo_dir; }
         /* convert world direction into stick space relative to the camera */
         float cy = G.camyaw; vec3 f = v3(sinf(cy), 0, cosf(cy)), r = v3(-cosf(cy), 0, sinf(cy));
@@ -440,5 +449,14 @@ static void game_update(const mgs_input *in, float dt) {
     if (!G.cam_init) { G.cam = want_cam; G.look_at = look; G.cam_init = 1; }
     float cs = fminf(1, dt * 9);
     G.cam = v3_lerp(G.cam, want_cam, cs); G.look_at = v3_lerp(G.look_at, look, fminf(1, dt * 12));
+    /* the smoothed camera can swing through a corner or prop on its way to a clear target: keep it outside */
+    if (!G.scene && cam_blocked(G.cam)) {
+        vec3 d = v3_sub(want_cam, look); float L = v3_len(d);
+        if (L > 1e-4f) for (int i = 0; i <= 24; i++) {
+            vec3 p = v3_add(look, v3_scale(d, (float)i / 24.0f));
+            if (cam_blocked(p)) break;
+            G.cam = p;
+        }
+    }
     if (G.shake > 0) { G.cam.x += sinf(G.t * 61) * 0.02f * G.shake; G.cam.y += sinf(G.t * 53) * 0.015f * G.shake; }
 }

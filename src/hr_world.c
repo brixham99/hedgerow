@@ -241,18 +241,25 @@ static void window_at(float x0, float x1, float y0, float y1, float wz, float di
     float f = dir * 0.02f;
     /* frame */
     br_paint(rgb(232, 230, 222), L_PLANK, M_GLOSS); BR.uvs = 2;
-    float t = 0.06f, zf0 = wz, zf1 = wz + dir * 0.06f; if (zf0 > zf1) { float s = zf0; zf0 = zf1; zf1 = s; }
+    /* doors stand proud of the 6 cm damp-course plinth so frame, plinth and glass never share a plane */
+    float fd = door ? 0.10f : 0.06f;
+    float t = 0.06f, zf0 = wz, zf1 = wz + dir * fd; if (zf0 > zf1) { float s = zf0; zf0 = zf1; zf1 = s; }
     box(v3(x0 - t, y0 - t, zf0), v3(x1 + t, y0, zf1)); box(v3(x0 - t, y1, zf0), v3(x1 + t, y1 + t, zf1));
     box(v3(x0 - t, y0, zf0), v3(x0, y1, zf1)); box(v3(x1, y0, zf0), v3(x1 + t, y1, zf1));
     /* mullion & transom */
     float mx = (x0 + x1) * 0.5f, ty = y0 + (y1 - y0) * (door ? 0.82f : 0.7f);
-    box(v3(mx - 0.025f, y0, zf0), v3(mx + 0.025f, y1, zf1)); box(v3(x0, ty - 0.025f, zf0), v3(x1, ty + 0.025f, zf1));
+    box(v3(mx - 0.025f, y0, zf0), v3(mx + 0.025f, ty - 0.025f, zf1)); box(v3(mx - 0.025f, ty + 0.025f, zf0), v3(mx + 0.025f, y1, zf1));
+    box(v3(x0, ty - 0.025f, zf0), v3(x1, ty + 0.025f, zf1));   /* mullion stops at the transom: no overlapping coplanar faces */
+    if (door) {   /* stone step under the door */
+        br_paint(rgb(170, 166, 158), L_STONE, M_OPAQUE); BR.uvs = 1;
+        box(v3(x0 - 0.18f, -0.05f, fminf(wz, wz + dir * 0.32f)), v3(x1 + 0.18f, y0 - t, fmaxf(wz, wz + dir * 0.32f)));
+    }
     if (!door) { br_paint(rgb(200, 196, 186), L_STONE, M_OPAQUE); box(v3(x0 - 0.1f, y0 - 0.1f, fminf(wz, wz + dir * 0.12f)), v3(x1 + 0.1f, y0 - t, fmaxf(wz, wz + dir * 0.12f))); }
     /* pane */
     if (lit > 0) {
         br_paint(glow, L_GLASS, M_EMISSIVE); BR.emis = clampf(lit / 4.0f, 0, 1);
     } else { br_paint(rgb(30, 40, 58), L_GLASS, M_GLOSS); }
-    float zp = wz + f;
+    float zp = wz + (door ? dir * 0.075f : f);
     vec3 a = v3(x0, y0, zp), b = v3(x1, y0, zp), c = v3(x1, y1, zp), d = v3(x0, y1, zp);
     if (dir > 0) quad_uv(a, b, c, d, 0, 0, 1, 1); else quad_uv(b, a, d, c, 0, 0, 1, 1);
     /* half-drawn curtains: darker emissive strips at the sides */
@@ -266,6 +273,15 @@ static void window_at(float x0, float x1, float y0, float y1, float wz, float di
     }
 }
 
+/* a gable triangle wound so it faces along n: the old code used one vertex order for both ends,
+   so back-face culling removed one gable of every house and the loft showed through */
+static void gable_tri(vec3 a, vec3 b, vec3 c, vec3 n, float s) {
+    vec3 e1 = v3(b.x - a.x, b.y - a.y, b.z - a.z), e2 = v3(c.x - a.x, c.y - a.y, c.z - a.z);
+    vec3 cr = v3(e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x);
+    if (cr.x * n.x + cr.y * n.y + cr.z * n.z < 0) { vec3 t = a; a = b; b = t; }
+    float ua = fabsf(n.x) > 0.5f ? a.z : a.x, ub = fabsf(n.x) > 0.5f ? b.z : b.x, uc = fabsf(n.x) > 0.5f ? c.z : c.x;
+    tri_n(a, b, c, n, n, n, ua / s, -a.y / s, ub / s, -b.y / s, uc / s, -c.y / s);
+}
 static void house_block(float x0, float x1, float wz, float dir, vec3 wallcol, int layer) {
     float d = 9, eave = 5.3f, ridge = 8.3f;
     float zb = wz - dir * d, za = fminf(wz, zb), zz = fmaxf(wz, zb);
@@ -276,7 +292,7 @@ static void house_block(float x0, float x1, float wz, float dir, vec3 wallcol, i
     for (int e = 0; e < 2; e++) {
         float x = e ? x1 : x0; vec3 n = v3(e ? 1 : -1, 0, 0);
         vec3 a = v3(x, eave, wz), b = v3(x, eave, zb), c = v3(x, ridge, zm);
-        tri_n(a, b, c, n, n, n, wz / 1.4f, -eave / 1.4f, zb / 1.4f, -eave / 1.4f, zm / 1.4f, -ridge / 1.4f);
+        gable_tri(a, b, c, n, 1.4f);
     }
     /* roof planes with overhang */
     br_paint(rgb(150, 120, 110), L_ROOF, M_OPAQUE);
@@ -316,6 +332,12 @@ static void neighbour_house(float cx, float cz, float w, float dpt, float yaw, i
     quad_uv(a, b, c, d, 0, 0, w / 2.2f, 2); quad_uv(b, a, d, c, 0, 0, w / 2.2f, 2);
     vec3 e = v3(-w / 2 - .3f, 5.0f, -dpt / 2 - .3f), f = v3(w / 2 + .3f, 5.0f, -dpt / 2 - .3f);
     quad_uv(f, e, d, c, 0, 0, w / 2.2f, 2); quad_uv(e, f, c, d, 0, 0, w / 2.2f, 2);
+    /* gable ends under the roof (were open: sky showed through) */
+    br_paint(rgb(150, 120, 100), L_BRICK, M_OPAQUE);
+    for (int e = 0; e < 2; e++) {
+        float x = e ? w / 2 : -w / 2; vec3 n = v3(e ? 1 : -1, 0, 0);
+        gable_tri(v3(x, 5.2f, -dpt / 2), v3(x, 5.2f, dpt / 2), v3(x, 7.98f, 0), n, 1.6f);
+    }
     br_paint(rgb(140, 110, 90), L_BRICK, M_OPAQUE); box(v3(w * 0.2f, 7, -0.4f), v3(w * 0.2f + 0.9f, 9, 0.4f));
     for (int i = 0; i < 4; i++) {
         int on = (lit >> i) & 1;

@@ -74,6 +74,10 @@ static void apply_scene(int s) {
     case 8: G.pos = v3(13.0f, 0, 18.5f); G.yaw = PI; G.scy = PI + 0.5f; G.scp = 0.45f; G.scd = 7.0f; break;                   /* crane over the gardens */
     case 9: G.pos = v3(21.0f, 0, 10.0f); G.yaw = PI + 0.5f; G.scy = PI - 0.45f; G.scp = 0.24f; G.scd = 1.8f; break;                    /* veg patch and sprinkler */
     }
+    if (s == 99 && getenv("HR_SHOT")) {   /* QA: HR_SHOT=x,z,yaw,camyaw,campitch,camdist */
+        float a[6] = { 0 }; sscanf(getenv("HR_SHOT"), "%f,%f,%f,%f,%f,%f", &a[0], &a[1], &a[2], &a[3], &a[4], &a[5]);
+        G.pos = v3(a[0], 0, a[1]); G.yaw = a[2]; G.scy = a[3]; G.scp = a[4]; G.scd = a[5];
+    }
     if (s == 7) { MO[0].x = MO[0].hx = 3.5f; MO[0].z = MO[0].hz = 7.2f; }
     G.y = ground_h(G.pos.x, G.pos.z);
     G.garden = garden_at(G.pos.x, G.pos.z);
